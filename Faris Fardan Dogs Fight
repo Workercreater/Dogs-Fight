@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dog Fight Game Level 2</title>
+<style>
+body { margin:0; font-family:sans-serif; text-align:center; background:skyblue; overflow-x:hidden; }
+#game { position:relative; width:100%; height:450px; border:2px solid #000; background:#7EC850; overflow:hidden; }
+.player { width:50px; height:50px; position:absolute; bottom:50px; border-radius:50%; transition:left 0.1s, bottom 0.1s; }
+#farisDog { left:50px; background:brown; }
+#fardanDog { right:50px; background:yellow; }
+#referee { width:50px; height:100px; position:absolute; bottom:50px; left:50%; margin-left:-25px; background:gray; border-radius:20px; display:flex; justify-content:center; align-items:center; font-weight:bold; }
+.obstacle { width:40px; height:40px; position:absolute; background:darkgreen; bottom:50px; border-radius:5px; }
+#crowd { position:absolute; bottom:0; width:100%; height:50px; background: repeating-linear-gradient(90deg, #ff0, #ff0 5px, #000 5px, #000 10px); }
+button { margin:5px; width:150px; height:50px; font-size:16px; border-radius:10px; }
+#winner { font-size:24px; font-weight:bold; color:red; margin-top:10px; transition: all 0.5s; }
+#scoreBoard { font-size:18px; margin-top:5px; }
+.cloud { width:80px; height:50px; background:white; border-radius:50%; position:absolute; top:20px; }
+</style>
+</head>
+<body>
+<h2>Dog Fight Game Level 2</h2>
+<div id="game">
+  <div id="farisDog" class="player"></div>
+  <div id="fardanDog" class="player"></div>
+  <div id="referee">🏟️</div>
+  <div id="crowd"></div>
+</div>
+
+<div>
+  <button onclick="startFight()">Referee Blow Whistle</button>
+  <button onclick="attack('faris')">Faris Attack</button>
+  <button onclick="attack('fardan')">Fardan Attack</button>
+  <button onclick="restartRound()">Restart Round</button>
+</div>
+
+<p id="winner"></p>
+<p id="scoreBoard">Faris: 0 | Fardan: 0 | Round: 1</p>
+
+<audio id="whistle" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+<audio id="cheer" src="https://www.soundjay.com/human/sounds/applause-8.mp3"></audio>
+
+<script>
+const game = document.getElementById('game');
+const farisDog = document.getElementById('farisDog');
+const fardanDog = document.getElementById('fardanDog');
+const winnerText = document.getElementById('winner');
+const scoreBoard = document.getElementById('scoreBoard');
+const whistleSound = document.getElementById('whistle');
+const cheerSound = document.getElementById('cheer');
+
+let scoreF = 0, scoreD = 0, round = 1;
+let fightActive = false;
+let obstacles = [];
+
+function createObstacles(){
+  // remove old
+  obstacles.forEach(o=>game.removeChild(o));
+  obstacles = [];
+  for(let i=0;i<3;i++){
+    const obs = document.createElement('div');
+    obs.className='obstacle';
+    obs.style.left = (Math.random()*(window.innerWidth-100)+50)+'px';
+    game.appendChild(obs);
+    obstacles.push(obs);
+  }
+}
+
+function startFight(){
+  if(fightActive) return;
+  fightActive=true;
+  winnerText.innerText='';
+  whistleSound.play();
+  createObstacles();
+
+  const referee = document.getElementById('referee');
+  referee.innerText='🎺';
+  setTimeout(()=>{referee.innerText='🏟️';},500);
+
+  let farisPos=50;
+  let fardanPos=window.innerWidth-100;
+  let farisJump=0,fardanJump=0;
+
+  const interval=setInterval(()=>{
+    farisPos+=3; fardanPos-=3;
+    farisJump=Math.sin(farisPos/20)*20;
+    fardanJump=Math.sin(fardanPos/20)*20;
+    farisDog.style.left=farisPos+'px';
+    fardanDog.style.left=fardanPos+'px';
+    farisDog.style.bottom=(50+farisJump)+'px';
+    fardanDog.style.bottom=(50+fardanJump)+'px';
+
+    // collision with obstacles
+    obstacles.forEach(obs=>{
+      if(Math.abs(farisPos-parseInt(obs.style.left))<40) farisPos-=1;
+      if(Math.abs(fardanPos-parseInt(obs.style.left))<40) fardanPos+=1;
+    });
+
+    if(farisPos+50>=fardanPos){
+      clearInterval(interval);
+      const winner = Math.random()>0.5?'Faris':'Fardan';
+      if(winner==='Faris') scoreF++; else scoreD++;
+      winnerText.innerText=winner+' Win!';
+      winnerText.style.color=winner==='Faris'?'red':'green';
+      winnerText.style.fontSize='32px';
+      cheerSound.play();
+
+      round++;
+      scoreBoard.innerText=`Faris: ${scoreF} | Fardan: ${scoreD} | Round: ${round}`;
+
+      farisDog.style.left='50px'; farisDog.style.bottom='50px';
+      fardanDog.style.left=(window.innerWidth-100)+'px'; fardanDog.style.bottom='50px';
+      fightActive=false;
+    }
+  },30);
+}
+
+function attack(player){
+  if(!fightActive) return;
+  const dog = player==='faris'?farisDog:fardanDog;
+  let jump=0;
+  let attackInterval=setInterval(()=>{
+    jump+=2;
+    dog.style.bottom=(50+jump)+'px';
+    if(jump>=25) clearInterval(attackInterval);
+  },20);
+}
+
+function restartRound(){
+  fightActive=false;
+  winnerText.innerText='';
+  farisDog.style.left='50px'; farisDog.style.bottom='50px';
+  fardanDog.style.left=(window.innerWidth-100)+'px'; fardanDog.style.bottom='50px';
+  createObstacles();
+}
+</script>
+</body>
+</html>
